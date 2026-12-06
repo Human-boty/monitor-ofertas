@@ -13,7 +13,7 @@ CANAIS = [
     "cuponsjersu", "ofertaskabum", "pichauofertas", "cupons_desconto",
     "promocoesdehardware", "ofertahardware",
 ]
-MODELO = "gemini-2.5-flash-lite"
+MODELO = "gemini-2.5-flash"
 ARQ_OFERTAS = "data/ofertas.json"
 ARQ_VISTOS = "data/vistos.json"
 DIAS_GUARDADOS = 30
