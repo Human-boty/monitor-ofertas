@@ -13,7 +13,7 @@ CANAIS = [
     "cuponsjersu", "ofertaskabum", "pichauofertas", "cupons_desconto",
     "promocoesdehardware", "ofertahardware",
 ]
-MODELO = "gemini-2.5-flash-lite"  # troque aqui se o Google aposentar o modelo
+MODELO = "gemini-2.5-flash-lite"
 ARQ_OFERTAS = "data/ofertas.json"
 ARQ_VISTOS = "data/vistos.json"
 DIAS_GUARDADOS = 30
@@ -56,12 +56,15 @@ def baixar(canal):
     with urllib.request.urlopen(req, timeout=30) as r:
         pagina = r.read().decode("utf-8", "ignore")
     msgs = []
-    for bloco in pagina.split('data-post="')[1:]:
-        pid = bloco.split('"', 1)[0]
-        m = re.search(r'tgme_widget_message_text[^>]*>(.*?)</div>', bloco, re.S)
+    for bloco in pagina.split('class="tgme_widget_message js-widget_message"'):
+        m = re.search(r'data-post="([^"]+)"', bloco)
         if not m:
             continue
-        bruto = m.group(1)
+        pid = m.group(1)
+        txt_match = re.search(r'class="tgme_widget_message_text[^>]*>(.*?)</div>', bloco, re.S)
+        if not txt_match:
+            continue
+        bruto = txt_match.group(1)
         links = re.findall(r'href="([^"]+)"', bruto)
         limpo = re.sub(r"<br\s*/?>", "\n", bruto)
         texto = html.unescape(re.sub(r"<[^>]+>", " ", limpo)).strip()
@@ -124,7 +127,7 @@ def main():
         try:
             msgs = baixar(canal)
             if not msgs:
-                print("Sem mensagens (página pública desativada?):", canal)
+                print("Sem mensagens:", canal)
                 continue
             novas += [m for m in msgs if m["id"] not in vistos]
         except Exception as e:
@@ -147,7 +150,6 @@ def main():
         except Exception as e:
             print("Erro na IA", e)
             if "429" in str(e):
-                print("Limite gratuito atingido; o resto fica para a próxima execução")
                 break
         time.sleep(6)
 
@@ -155,7 +157,6 @@ def main():
     ofertas = [o for o in ofertas if o.get("data", "") >= corte]
     salvar(ARQ_OFERTAS, ofertas)
     salvar(ARQ_VISTOS, lista_vistos[-5000:])
-    print(len(ofertas), "ofertas guardadas")
 
 
 if __name__ == "__main__":
