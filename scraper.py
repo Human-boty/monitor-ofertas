@@ -91,7 +91,7 @@ def extrair(lote):
             "maxOutputTokens": 8000,
         },
     }
-    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+    url = ("https://generativelanguage.googleapis.com/v1/models/"
            f"{MODELO}:generateContent")
     for tentativa in range(3):
         req = urllib.request.Request(
