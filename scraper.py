@@ -13,7 +13,9 @@ CANAIS = [
     "cuponsjersu", "ofertaskabum", "pichauofertas", "cupons_desconto",
     "promocoesdehardware", "ofertahardware",
 ]
-MODELO = "gemini-2.5-flash"
+# Tenta o primeiro; se der limite (429), modelo inexistente (404) ou
+# indisponível (503), tenta o próximo. Troque os nomes aqui se precisar.
+MODELOS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
 ARQ_OFERTAS = "data/ofertas.json"
 ARQ_VISTOS = "data/vistos.json"
 DIAS_GUARDADOS = 30
@@ -56,15 +58,14 @@ def baixar(canal):
     with urllib.request.urlopen(req, timeout=30) as r:
         pagina = r.read().decode("utf-8", "ignore")
     msgs = []
-    for bloco in pagina.split('class="tgme_widget_message js-widget_message"'):
-        m = re.search(r'data-post="([^"]+)"', bloco)
+    # Cada mensagem começa no atributo data-post, qualquer que seja a ordem das classes.
+    for bloco in pagina.split('data-post="')[1:]:
+        pid = bloco.split('"', 1)[0]
+        # js-message_text é o texto da mensagem; o texto de resposta tem outra classe.
+        m = re.search(r'js-message_text[^>]*>(.*?)</div>', bloco, re.S)
         if not m:
             continue
-        pid = m.group(1)
-        txt_match = re.search(r'class="tgme_widget_message_text[^>]*>(.*?)</div>', bloco, re.S)
-        if not txt_match:
-            continue
-        bruto = txt_match.group(1)
+        bruto = m.group(1)
         links = re.findall(r'href="([^"]+)"', bruto)
         limpo = re.sub(r"<br\s*/?>", "\n", bruto)
         texto = html.unescape(re.sub(r"<[^>]+>", " ", limpo)).strip()
@@ -80,6 +81,21 @@ def baixar(canal):
     return msgs
 
 
+def chamar(modelo, corpo):
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{modelo}:generateContent")
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(corpo).encode(),
+        headers={
+            "x-goog-api-key": os.environ["GEMINI_API_KEY"],
+            "content-type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.load(r)
+
+
 def extrair(lote):
     entrada = json.dumps(
         [{"id": m["id"], "texto": m["texto"]} for m in lote], ensure_ascii=False)
@@ -89,28 +105,25 @@ def extrair(lote):
             "temperature": 0,
             "responseMimeType": "application/json",
             "maxOutputTokens": 8000,
+            # sem "pensar": evita gastar o limite de saída e cortar o JSON
+            "thinkingConfig": {"thinkingBudget": 0},
         },
     }
-    url = ("https://generativelanguage.googleapis.com/v1/models/"
-           f"{MODELO}:generateContent")
-    for tentativa in range(3):
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(corpo).encode(),
-            headers={
-                "x-goog-api-key": os.environ["GEMINI_API_KEY"],
-                "content-type": "application/json",
-            },
-        )
+    erro = None
+    for modelo in MODELOS:
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                resp = json.load(r)
+            resp = chamar(modelo, corpo)
             break
         except urllib.error.HTTPError as e:
-            if e.code in (429, 503) and tentativa < 2:
-                time.sleep(30 * (tentativa + 1))
+            detalhe = e.read().decode("utf-8", "ignore")[:400]
+            print(f"Gemini {modelo} -> HTTP {e.code}: {detalhe}")
+            erro = e
+            if e.code in (429, 404, 503):
+                time.sleep(20)
                 continue
             raise
+    else:
+        raise erro
     partes = resp["candidates"][0]["content"]["parts"]
     txt = "".join(p.get("text", "") for p in partes).strip()
     txt = re.sub(r"^```(?:json)?|```$", "", txt, flags=re.M).strip()
@@ -118,6 +131,8 @@ def extrair(lote):
 
 
 def main():
+    if not os.environ.get("GEMINI_API_KEY"):
+        raise SystemExit("Falta o secret GEMINI_API_KEY no repositório.")
     ofertas = ler(ARQ_OFERTAS, [])
     lista_vistos = ler(ARQ_VISTOS, [])
     vistos = set(lista_vistos)
@@ -126,9 +141,7 @@ def main():
     for canal in CANAIS:
         try:
             msgs = baixar(canal)
-            if not msgs:
-                print("Sem mensagens:", canal)
-                continue
+            print(canal, "->", len(msgs), "mensagens lidas")
             novas += [m for m in msgs if m["id"] not in vistos]
         except Exception as e:
             print("Erro no canal", canal, e)
@@ -148,8 +161,9 @@ def main():
                     o["link"] = m["links"][0] if m["links"] else None
                     ofertas.append(o)
         except Exception as e:
-            print("Erro na IA", e)
+            print("Erro na IA:", repr(e))
             if "429" in str(e):
+                print("Limite gratuito atingido; o resto fica para a próxima execução")
                 break
         time.sleep(6)
 
@@ -157,6 +171,7 @@ def main():
     ofertas = [o for o in ofertas if o.get("data", "") >= corte]
     salvar(ARQ_OFERTAS, ofertas)
     salvar(ARQ_VISTOS, lista_vistos[-5000:])
+    print(len(ofertas), "ofertas guardadas")
 
 
 if __name__ == "__main__":
