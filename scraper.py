@@ -3,21 +3,30 @@ import json
 import os
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-CANAIS = [
-    "terabyteshopoficial", "mpromotech", "cupomonline", "tecnoarthardware",
-    "ofertasdecomputador", "placasdevideotecnoart", "promosgerall",
-    "cuponsjersu", "ofertaskabum", "pichauofertas", "cupons_desconto",
-    "promocoesdehardware", "ofertahardware",
-]
+CANAIS_PADRAO = ["terabyteshopoficial", "mpromotech", "cupomonline", "tecnoarthardware", "ofertasdecomputador", "placasdevideotecnoart", "promosgerall", "cuponsjersu", "ofertaskabum", "pichauofertas", "cupons_desconto", "promocoesdehardware", "ofertahardware", "grape_tec", "ofertasadrenaline"]
+
+
+def carregar_canais():
+    lista = ler("canais.json", None)
+    if isinstance(lista, list) and lista:
+        return [str(c).strip().lstrip("@") for c in lista if str(c).strip()]
+    return CANAIS_PADRAO
+
+
 # O Google aposenta modelos com frequência. Por isso o script pergunta à API
 # quais modelos existem e escolhe os mais novos "flash-lite" e "flash".
 MODELO_PADRAO = "gemini-3.5-flash-lite"
 ARQ_OFERTAS = "data/ofertas.json"
 ARQ_VISTOS = "data/vistos.json"
+ARQ_HIST = "data/historico.json"
+ARQ_STATUS = "data/canais_status.json"
+DIAS_HISTORICO = 190
+MAX_OFERTAS = 4000
 DIAS_GUARDADOS = 30
 
 PROMPT = """Você extrai ofertas de mensagens de canais de promoção brasileiros.
@@ -32,7 +41,7 @@ Campos de cada objeto:
 - preco_antigo: número em reais ou null
 - desconto: percentual inteiro ou null
 - loja: nome da loja ou null
-- caracteristicas: lista de até 4 itens curtos
+- caracteristicas: lista de até 8 itens copiados fielmente do texto da mensagem (modelo, memória, barramento, recursos etc.); não invente nada
 - cupom: texto do cupom ou null
 Não invente dados que não estão na mensagem: use null."""
 
@@ -48,7 +57,12 @@ def ler(caminho, padrao):
 def salvar(caminho, dados):
     os.makedirs("data", exist_ok=True)
     with open(caminho, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False)
+        json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def imagem(bloco):
+    m = re.search(r"(?:photo_wrap|link_preview_image)[^>]*?background-image:url\(['\"]?([^'\")]+)", bloco, re.S)
+    return html.unescape(m.group(1)) if m else None
 
 
 def baixar(canal):
@@ -75,6 +89,7 @@ def baixar(canal):
             "canal": canal,
             "data": t.group(1) if t else "",
             "texto": texto[:700],
+            "imagem": imagem(bloco),
             "links": [html.unescape(l) for l in links
                       if l.startswith("http") and "t.me" not in l][:3],
         })
@@ -161,24 +176,56 @@ def extrair(lote):
 MODELOS = []
 
 
+def chave_de(o):
+    t = unicodedata.normalize("NFD", (o.get("chave") or o.get("produto") or "").lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
+
+
+def registrar(hist, o):
+    k = chave_de(o)
+    if not k or not o.get("preco") or not o.get("data"):
+        return
+    h = hist.setdefault(k, {"pontos": []})
+    if o["data"] >= (h.get("ultima") or {}).get("data", ""):
+        h["ultima"] = o
+        h["produto"] = o.get("produto")
+        h["categoria"] = o.get("categoria")
+    p = [o["data"][:16], o["preco"], o["canal"], o.get("loja")]
+    if p not in h["pontos"]:
+        h["pontos"].append(p)
+        h["pontos"].sort()
+        del h["pontos"][:-400]
+
+
 def main():
     global MODELOS
     if not os.environ.get("GEMINI_API_KEY"):
         raise SystemExit("Falta o secret GEMINI_API_KEY no repositório.")
     MODELOS = escolher_modelos()
+    agora = datetime.now(timezone.utc)
     ofertas = ler(ARQ_OFERTAS, [])
+    hist = ler(ARQ_HIST, {})
     lista_vistos = ler(ARQ_VISTOS, [])
     vistos = set(lista_vistos)
 
-    novas = []
-    for canal in CANAIS:
+    novas, status = [], {}
+    for canal in carregar_canais():
         try:
             msgs = baixar(canal)
             print(canal, "->", len(msgs), "mensagens lidas")
+            status[canal] = {"lidas": len(msgs), "em": agora.isoformat()[:16]}
             novas += [m for m in msgs if m["id"] not in vistos]
         except Exception as e:
             print("Erro no canal", canal, e)
+            status[canal] = {"lidas": 0, "erro": str(e)[:80]}
     print(len(novas), "mensagens novas")
+
+    for o in ofertas:
+        o["chave"] = chave_de(o)
+    if not hist:
+        for o in ofertas:
+            registrar(hist, o)
 
     por_id = {m["id"]: m for m in novas}
     for i in range(0, len(novas), 12):
@@ -192,7 +239,10 @@ def main():
                     o["canal"] = m["canal"]
                     o["data"] = m["data"]
                     o["link"] = m["links"][0] if m["links"] else None
+                    o["imagem"] = m.get("imagem")
+                    o["chave"] = chave_de(o)
                     ofertas.append(o)
+                    registrar(hist, o)
         except Exception as e:
             print("Erro na IA:", repr(e))
             if "404" in str(e):
@@ -203,11 +253,19 @@ def main():
                 break
         time.sleep(6)
 
-    corte = (datetime.now(timezone.utc) - timedelta(days=DIAS_GUARDADOS)).isoformat()
+    corte = (agora - timedelta(days=DIAS_GUARDADOS)).isoformat()
     ofertas = [o for o in ofertas if o.get("data", "") >= corte]
-    salvar(ARQ_OFERTAS, ofertas)
+    ofertas.sort(key=lambda o: o.get("data", ""), reverse=True)
+    corte_h = (agora - timedelta(days=DIAS_HISTORICO)).isoformat()[:16]
+    for k in list(hist):
+        hist[k]["pontos"] = [p for p in hist[k]["pontos"] if p[0] >= corte_h]
+        if not hist[k]["pontos"]:
+            del hist[k]
+    salvar(ARQ_OFERTAS, ofertas[:MAX_OFERTAS])
+    salvar(ARQ_HIST, hist)
+    salvar(ARQ_STATUS, status)
     salvar(ARQ_VISTOS, lista_vistos[-5000:])
-    print(len(ofertas), "ofertas guardadas")
+    print(len(ofertas), "ofertas e", len(hist), "produtos no histórico")
 
 
 if __name__ == "__main__":

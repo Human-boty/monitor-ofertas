@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitor de Ofertas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0e1512">
 <style>
 :root{--bg:#f1f4f2;--fg:#14201b;--mut:#5d6b65;--card:#fff;--line:#d9e0dc;--ac:#0f766e;--hot:#b4411c;--ok:#157a3b;--bad:#b42318;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1512;--fg:#e8efeb;--mut:#93a39b;--card:#17211d;--line:#263330;--ac:#4cc2b4;--hot:#ff8a5c;--ok:#4ade80;--bad:#ff7b72}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 "Segoe UI",Roboto,system-ui,sans-serif;padding:0 12px calc(76px + env(safe-area-inset-bottom,0px))}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px}
+header{flex-wrap:wrap;gap:6px;display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px}
 h1{font-size:20px;margin:0;font-weight:700}
 button,select,input{font:inherit;color:inherit}
 #cfg{background:none;border:0;font-size:20px}
 nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:2}
-nav button{flex:1;padding:10px 0;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
+nav button{flex:1;font-size:14px;padding:10px 0;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
 nav button.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
 input[type=search],select{width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px}
 .row{display:flex;gap:8px;margin:8px 0}
@@ -32,21 +35,30 @@ table{border-collapse:collapse;min-width:100%}
 th,td{border:1px solid var(--line);padding:8px;vertical-align:top;min-width:150px;text-align:left;background:var(--card)}
 th:first-child{position:sticky;left:0;min-width:96px;z-index:1}
 td ul{margin:0;padding-left:16px}
-#barra{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#barra{display:flex;gap:8px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #barra button,.big{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ac);color:var(--bg);font-weight:700}
 .big{margin:8px 0}
 .pill{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-weight:600}
 #st{min-height:20px;font-size:13px;color:var(--mut)}
+.top{display:flex;gap:10px;align-items:flex-start}.top img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;flex:none}.top label{flex:1}
+.ok{color:var(--ok)!important;font-weight:600}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}.g span{font-size:12px;color:var(--mut)}.g b{display:block;font-size:14px;color:var(--fg)}
+#barra[hidden],#mc[hidden]{display:none}
+#mc{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:flex-end}
+.box{background:var(--bg);width:100%;max-height:88%;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
+.box h2{margin:0 0 8px;font-size:18px}.cr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.x{background:none;border:0;color:var(--bad);font-size:22px;padding:0 8px}
 .ghost{background:none;border:1px solid var(--line);color:var(--fg)}
 </style>
 </head>
 <body>
-<header><h1>Monitor de Ofertas</h1><div><button id="up" class="pill">↻ Atualizar</button> <button id="cfg" title="Chaves">⚙</button></div></header>
+<header><h1>Monitor de Ofertas</h1><div><button id="up" class="pill">↻ Atualizar</button> <button id="cn" class="pill">Canais</button> <button id="cfg" title="Chaves">⚙</button></div></header>
 <div id="st"></div>
 <nav>
 <button data-t="buscar" class="on">Buscar</button>
 <button data-t="alta">Em alta</button>
 <button data-t="comp">Comparar</button>
+<button data-t="graf">Analisar</button>
 </nav>
 
 <main id="buscar">
@@ -56,7 +68,7 @@ td ul{margin:0;padding-left:16px}
 </main>
 
 <main id="alta" hidden>
-<select id="per"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="30">Últimos 30 dias</option></select>
+<select id="per"><option value="1">Hoje</option><option value="7">7 dias</option><option value="30" selected>30 dias (1 mês)</option><option value="60">60 dias (2 meses)</option><option value="90">90 dias (3 meses)</option><option value="120">120 dias (4 meses)</option><option value="150">150 dias (5 meses)</option><option value="180">180 dias (6 meses)</select>
 <p id="termos" class="m"></p>
 <div id="listaAlta"></div>
 </main>
@@ -67,7 +79,9 @@ td ul{margin:0;padding-left:16px}
 <button id="limpar" class="big ghost">Limpar seleção</button>
 </main>
 
-<div id="barra" hidden><button id="btnc"></button></div>
+<main id="graf" hidden><select id="gper"><option value="30">Últimos 30 dias</option><option value="60">60 dias (2 meses)</option><option value="90">90 dias (3 meses)</option><option value="180">180 dias (6 meses)</option></select><div id="gr"></div></main>
+<div id="barra" hidden><button id="btnc"></button><button id="btng">Gráfico</button></div>
+<div id="mc" hidden><div class="box"><h2>Canais do Telegram</h2><div id="cl"></div><div class="row"><input id="cin" type="search" placeholder="t.me/nomedocanal ou @nome"><button id="cadd" class="pill">Adicionar</button></div><button id="csave" class="big">Salvar canais</button><button id="cfec" class="big ghost">Fechar</button></div></div>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -75,16 +89,18 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let D=[],sel=new Set(),buscas=get('buscas',[]),ia=null,tab='buscar';
+let H={},ST={},D=[],sel=new Set(),buscas=get('buscas',[]),ia=null,tab='buscar';
 const R=n=>n==null?'—':'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2});
 const quando=d=>{const m=(Date.now()-new Date(d))/6e4;return isNaN(m)?'':m<60?Math.round(m)+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};
 const txt=o=>norm([o.produto,o.categoria,o.chave,o.loja].join(' '));
 const casa=(o,q)=>norm(q).split(/\s+/).filter(Boolean).every(w=>txt(o).includes(w));
-const achar=()=>[...sel].map(id=>D.find(x=>x.id==id)).filter(Boolean);
+const achar=()=>[...sel].map(id=>D.find(x=>x.id==id)||Object.values(H).map(h=>h.ultima).find(x=>x&&x.id==id)).filter(Boolean);
 
-const card=(o,extra='')=>`<div class="card"><label><input type="checkbox" data-id="${esc(o.id)}" ${sel.has(o.id)?'checked':''}><span>${esc(o.produto)}</span></label>
+const img=(o,s)=>o.imagem?`<img src="${esc(o.imagem)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()"${s?` style="${s}"`:''}>`:'';
+const sc=o=>{const h=H[o.chave];if(!h||h.pontos.length<3)return'';const mn=Math.min(...h.pontos.map(p=>p[1])),d=(o.preco/mn-1)*100;return d<=1?'<small class="ok">Menor preço registrado</small>':`<small>${Math.round(d)}% acima do menor preço visto</small>`};
+const card=(o,extra='')=>`<div class="card"><div class="top">${img(o)}<label><input type="checkbox" data-id="${esc(o.id)}" ${sel.has(o.id)?'checked':''}><span>${esc(o.produto)}</span></label></div>
 <div class="p">${R(o.preco)}${o.preco_antigo?`<s>${R(o.preco_antigo)}</s>`:''}${o.desconto?`<span class="d">-${esc(o.desconto)}%</span>`:''}</div>
-<small>${esc(o.loja||'Loja não informada')} · @${esc(o.canal)} · há ${quando(o.data)}</small>${extra}
+<small>${esc(o.loja||'Loja não informada')} · @${esc(o.canal)} · há ${quando(o.data)}</small>${sc(o)}${extra}
 ${o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Ver oferta</a>`:''}</div>`;
 
 function buscar(){
@@ -95,12 +111,12 @@ function buscar(){
 }
 
 function alta(){
- const lim=Date.now()-(+$('#per').value)*864e5,g={};
+ const lim=Date.now()-(+$('#per').value)*864e5;
  $('#termos').textContent=buscas.length?'Com base nas suas buscas: '+buscas.join(', '):'';
- D.filter(x=>new Date(x.data)>=lim&&buscas.some(b=>casa(x,b))).forEach(x=>{const k=x.chave||norm(x.produto);(g[k]=g[k]||[]).push(x)});
- const L=Object.values(g).map(a=>({m:a.reduce((p,x)=>x.preco<p.preco?x:p),n:a.length,c:new Set(a.map(x=>x.canal)).size,lo:Math.min(...a.map(x=>x.preco)),hi:Math.max(...a.map(x=>x.preco))})).sort((a,b)=>b.c-a.c||b.n-a.n);
- $('#listaAlta').innerHTML=L.slice(0,40).map(g=>card(g.m,`<small>${g.n} posts em ${g.c} canal(is) · de ${R(g.lo)} a ${R(g.hi)}</small>`)).join('')||`<p class="m">${buscas.length?'Nada em promoção nesse período.':'Faça buscas na aba Buscar para ver o que está em alta.'}</p>`;
+ const L=Object.values(H).map(h=>{const P=h.pontos.filter(p=>new Date(p[0]+'Z')>=lim);return{h,P}}).filter(x=>x.P.length&&h_ok(x.h)).map(({h,P})=>({o:h.ultima,n:P.length,c:new Set(P.map(p=>p[2])).size,lo:Math.min(...P.map(p=>p[1])),hi:Math.max(...P.map(p=>p[1]))})).sort((a,b)=>b.c-a.c||b.n-a.n);
+ $('#listaAlta').innerHTML=L.slice(0,40).map(g=>card(g.o,`<small>${g.n} posts em ${g.c} canal(is) · de ${R(g.lo)} a ${R(g.hi)}</small>`)).join('')||`<p class="m">${buscas.length?'Nada em promoção nesse período.':'Faça buscas na aba Buscar para ver o que está em alta.'}</p>`;
 }
+const h_ok=h=>h.ultima&&buscas.some(b=>casa(h.ultima,b));
 
 function comp(){
  const L=achar();
@@ -109,10 +125,27 @@ function comp(){
  const I=o=>ia?.itens?.find(i=>i.id==o.id);
  const row=(t,f)=>`<tr><th>${t}</th>${L.map(o=>`<td>${f(o)}</td>`).join('')}</tr>`;
  const ul=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'—';
- $('#tab').innerHTML=(ia?.resumo?`<p class="card">${esc(ia.resumo)}</p>`:'')+`<div class="sc"><table><tr><th></th>${L.map(o=>`<th>${ia?.melhor==o.id?'⭐ ':''}${esc(o.produto)}</th>`).join('')}</tr>`
- +row('Preço',o=>`<b>${R(o.preco)}</b>`)+row('Antes',o=>R(o.preco_antigo))+row('Desconto',o=>o.desconto?esc(o.desconto)+'%':'—')+row('Loja',o=>esc(o.loja||'—'))+row('Canal',o=>'@'+esc(o.canal))+row('Características',o=>ul(o.caracteristicas))
- +(ia?row('Pontos fortes',o=>ul(I(o)?.fortes))+row('Pontos fracos',o=>ul(I(o)?.fracos))+row('Veredito',o=>esc(I(o)?.veredito||'—')):'')
- +row('Oferta',o=>o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir</a>`:'—')+'</table></div>';
+ const at=Array.isArray(ia?.atributos)?ia.atributos:[];
+ $('#tab').innerHTML=(ia?.resumo?`<p class="card">${esc(ia.resumo)}</p>`:'')+`<div class="sc"><table><tr><th></th>${L.map(o=>`<th>${img(o,'width:48px;height:48px;object-fit:contain;background:#fff;border-radius:6px;display:block;margin-bottom:4px')}${ia?.melhor==o.id?'⭐ ':''}${esc(o.produto)}</th>`).join('')}</tr>`
+ +row('Preço',o=>`<b>${R(o.preco)}</b>`)+row('Antes',o=>R(o.preco_antigo))+row('Desconto',o=>o.desconto?esc(o.desconto)+'%':'—')+row('Loja',o=>esc(o.loja||'—'))+row('Canal',o=>'@'+esc(o.canal))+row('Da oferta',o=>ul(o.caracteristicas))
+ +(ia?at.map(a=>row(esc(a),o=>esc(I(o)?.valores?.[a]??'—'))).join('')+row('Pontos fortes',o=>ul(I(o)?.fortes))+row('Pontos fracos',o=>ul(I(o)?.fracos))+row('Veredito',o=>esc(I(o)?.veredito||'—')):'')
+ +row('Oferta',o=>o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir</a>`:'—')+'</table></div>'+(ia?'<p class="m">Fichas completadas pela IA: confirme na loja antes de comprar.</p>':'');
+}
+
+function graf(){
+ const L=achar().filter(o=>H[o.chave]).slice(0,5);
+ const vz=t=>{$('#gr').innerHTML=`<p class="m">${t}</p>`};
+ if(!L.length)return vz('Marque itens nas outras abas para ver a variação de preço. Itens sem histórico aparecem depois da próxima atualização.');
+ const lim=Date.now()-(+$('#gper').value)*864e5,cor=['#0f766e','#c2410c','#2563eb','#a21caf','#ca8a04'];
+ const S=L.map((o,i)=>{const d={};H[o.chave].pontos.forEach(p=>{if(new Date(p[0]+'Z')>=lim){const k=p[0].slice(0,10);d[k]=Math.min(d[k]??1e12,p[1])}});return{o,c:cor[i],pts:Object.entries(d).sort().map(([k,v])=>[Date.parse(k),v,k])}}).filter(s=>s.pts.length);
+ if(!S.length)return vz('Sem dados nesse período.');
+ const all=S.flatMap(s=>s.pts),t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0]),t0+864e5),v0=Math.min(...all.map(p=>p[1])),v1=Math.max(...all.map(p=>p[1])),m=(v1-v0||v1*.1)*.1,lo=v0-m,hi=v1+m;
+ const W=340,Hh=200,l=52,r=8,tp=10,b=22,X=t=>l+(t-t0)/(t1-t0)*(W-l-r),Y=v=>tp+(1-(v-lo)/(hi-lo))*(Hh-tp-b);
+ const dt=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
+ const grid=[0,.5,1].map(f=>{const v=lo+f*(hi-lo);return`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${Math.round(v)}</text>`}).join('');
+ const linhas=S.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`+s.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${s.c}"/>`).join('')).join('');
+ const stats=S.map(s=>{const v=s.pts.map(p=>p[1]),a=v[v.length-1],mn=Math.min(...v),mx=Math.max(...v),df=v.length>1?(a/v[0]-1)*100:0;return`<div class="card"><b style="color:${s.c}">● ${esc(s.o.produto)}</b><div class="g"><span>Atual<b>${R(a)}</b></span><span>Menor<b>${R(mn)}</b></span><span>Maior<b>${R(mx)}</b></span><span>Variação<b style="color:${df<=0?'var(--ok)':'var(--bad)'}">${df>0?'▲':'▼'} ${Math.abs(df).toFixed(1)}%</b></span></div><small>Menor preço em ${dt(Date.parse(s.pts[v.indexOf(mn)][2]))} · ${v.length} dia(s) com dados</small></div>`}).join('');
+ $('#gr').innerHTML=`<div class="card"><svg viewBox="0 0 ${W} ${Hh}" width="100%">${grid}${linhas}<text x="${l}" y="${Hh-6}" font-size="10" fill="var(--mut)">${dt(t0)}</text><text x="${W-r}" y="${Hh-6}" text-anchor="end" font-size="10" fill="var(--mut)">${dt(t1)}</text></svg></div>`+stats;
 }
 
 async function modelos(k){
@@ -131,12 +164,12 @@ async function analisar(){
  let k=get('k','');
  if(!k){k=(prompt('Cole sua chave da API do Gemini. Ela fica salva só neste celular.')||'').trim();if(!k)return;put('k',k)}
  const L=achar().map(o=>({id:o.id,produto:o.produto,preco:o.preco,preco_antigo:o.preco_antigo,loja:o.loja,caracteristicas:o.caracteristicas}));
- const P='Compare estes produtos para um comprador brasileiro. Use os dados da oferta e o que você sabe sobre os produtos; se não tiver certeza de algo, diga isso. Responda SOMENTE com JSON no formato {"itens":[{"id":"...","fortes":["..."],"fracos":["..."],"veredito":"uma frase"}],"melhor":"id do melhor custo-benefício","resumo":"1 a 2 frases"}. Dados: ';
+ const P='Compare estes produtos para um comprador brasileiro. Regras: (1) use as características da oferta como fonte principal; (2) complete a ficha técnica com o que você sabe do modelo SOMENTE se tiver certeza, senão escreva "não confirmado"; (3) nunca invente. Escolha até 8 atributos relevantes para a categoria (ex.: memória, tipo de memória, barramento, DLSS, Ray Tracing) e preencha os MESMOS atributos para todos os produtos. Responda SOMENTE com JSON no formato {"atributos":["..."],"itens":[{"id":"...","valores":{"atributo":"valor"},"fortes":["..."],"fracos":["..."],"veredito":"uma frase"}],"melhor":"id do melhor custo-benefício","resumo":"1 a 2 frases"}. Dados: ';
  $('#ia').textContent='Analisando…';
  let erro='';
  for(const m of await modelos(k)){
   try{
-   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'x-goog-api-key':k,'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:P+JSON.stringify(L)}]}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'x-goog-api-key':k,'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:P+JSON.stringify(L)}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
    const j=await r.json();
    if(!j.candidates){erro=j.error?.message||'resposta vazia';continue}
    ia=JSON.parse(j.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/```json|```/g,'').trim());
@@ -147,8 +180,8 @@ async function analisar(){
  $('#ia').textContent='Analisar com IA';comp();
 }
 
-function ir(t){tab=t;$$('main').forEach(m=>m.hidden=m.id!=t);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='alta')alta();if(t=='comp')comp();barra()}
-function barra(){$('#barra').hidden=!sel.size||tab=='comp';$('#btnc').textContent='Comparar ('+sel.size+')'}
+function ir(t){tab=t;$$('main').forEach(m=>m.hidden=m.id!=t);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='alta')alta();if(t=='comp')comp();if(t=='graf')graf();barra()}
+function barra(){$('#barra').hidden=!sel.size||tab=='comp'||tab=='graf';$('#btnc').textContent='Comparar ('+sel.size+')'}
 
 document.addEventListener('change',e=>{const i=e.target.dataset?.id;if(i==null)return;e.target.checked?sel.add(i):sel.delete(i);ia=null;barra()});
 $$('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.t));
@@ -179,7 +212,7 @@ const st=t=>{$('#st').textContent=t};
 
 async function atualizar(){
  let t=get('gh','');
- if(!t){t=(prompt('Para atualizar na hora, cole um token do GitHub (fine-grained, só deste repositório, com Actions: leitura e escrita e Contents: leitura). Ele fica salvo só neste celular.')||'').trim();if(!t)return;put('gh',t)}
+ if(!t){t=(prompt('Para atualizar na hora, cole um token do GitHub (fine-grained, só deste repositório, com Actions: leitura e escrita e Contents: leitura e escrita). Ele fica salvo só neste celular.')||'').trim();if(!t)return;put('gh',t)}
  const b=$('#up');b.disabled=true;
  try{
   const t0=Date.now()-60000;
@@ -200,6 +233,7 @@ async function atualizar(){
   let d;
   try{const f=await GH(t,'/contents/data/ofertas.json?ref=main',{headers:{'Accept':'application/vnd.github.raw+json'}});d=await f.json()}
   catch(e){d=await (await fetch('data/ofertas.json?'+Date.now())).json()}
+  try{const hr=await GH(t,'/contents/data/historico.json?ref=main',{headers:{'Accept':'application/vnd.github.raw+json'}});H=await hr.json()}catch(e){}
   aplicar(d);
   st('Atualizado agora · '+D.length+' ofertas');
  }catch(e){st('⚠ '+(e.message||e))}
@@ -207,7 +241,39 @@ async function atualizar(){
 }
 $('#up').onclick=atualizar;
 
-fetch('data/ofertas.json?'+Date.now()).then(r=>r.json()).catch(()=>[]).then(aplicar);
+let CAN=[],canSha=null;
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+function pintarCanais(){
+ $('#cl').innerHTML=CAN.map((c,i)=>{const s=ST[c];const inf=!s?'ainda não lido':s.lidas?s.lidas+' msgs lidas':'<span style="color:var(--bad)">sem mensagens (confira o nome)</span>';return`<div class="cr"><span>@${esc(c)}<br><small class="m">${inf}</small></span><button class="x" data-rm="${i}">×</button></div>`}).join('')||'<p class="m">Nenhum canal.</p>';
+}
+async function abrirCanais(){
+ $('#mc').hidden=false;const t=get('gh','');
+ try{
+  if(t){const r=await GH(t,'/contents/canais.json?ref=main');const j=await r.json();canSha=j.sha;CAN=JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,'')))))}
+  else CAN=await (await fetch('canais.json?'+Date.now())).json();
+ }catch(e){CAN=[]}
+ pintarCanais();
+}
+function addCanal(){
+ const v=$('#cin').value.trim().replace(/^https?:\/\/(t|telegram)\.me\/(s\/)?/i,'').replace(/^@/,'').split(/[/?]/)[0];
+ if(!/^[A-Za-z0-9_]{4,}$/.test(v)){st('⚠ Nome de canal inválido');return}
+ if(!CAN.some(c=>c.toLowerCase()==v.toLowerCase()))CAN.push(v);
+ $('#cin').value='';pintarCanais();
+}
+async function salvarCanais(){
+ const t=get('gh','');if(!t){alert('Toque em ↻ Atualizar uma vez para salvar o token do GitHub e tente de novo.');return}
+ const r=await GH(t,'/contents/canais.json',{method:'PUT',body:JSON.stringify({message:'Atualiza canais',content:b64(JSON.stringify(CAN)),sha:canSha||undefined,branch:'main'})});
+ if(!r.ok){st('⚠ Não consegui salvar ('+r.status+'). O token precisa de Contents: leitura e escrita.');return}
+ canSha=(await r.json()).content.sha;$('#mc').hidden=true;st('Canais salvos. Toque em ↻ Atualizar para ler os novos.');
+}
+document.addEventListener('click',e=>{const i=e.target.dataset?.rm;if(i!=null){CAN.splice(+i,1);pintarCanais()}});
+$('#cn').onclick=abrirCanais;$('#cadd').onclick=addCanal;$('#cin').onkeydown=e=>{if(e.key=='Enter')addCanal()};
+$('#cfec').onclick=()=>$('#mc').hidden=true;$('#csave').onclick=salvarCanais;
+$('#btng').onclick=()=>ir('graf');$('#gper').onchange=graf;
+
+const J=u=>fetch(u+'?'+Date.now()).then(r=>r.json()).catch(()=>null);
+Promise.all([J('data/ofertas.json'),J('data/historico.json'),J('data/canais_status.json')]).then(([o,hh,s])=>{H=hh||{};ST=s||{};aplicar(o||[])});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
