@@ -206,10 +206,10 @@ def registrar(hist, o):
         h["ultima"] = o
         h["produto"] = o.get("produto")
         h["categoria"] = o.get("categoria")
-    p = [o["data"][:16], o["preco"], o["canal"], o.get("loja")]
+    p = [o["data"][:16], o["preco"], o["canal"], o.get("loja") or ""]
     if p not in h["pontos"]:
         h["pontos"].append(p)
-        h["pontos"].sort()
+        h["pontos"].sort(key=lambda p: (p[0], p[1]))
         del h["pontos"][:-400]
 
 
