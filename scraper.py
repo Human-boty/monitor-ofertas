@@ -176,15 +176,30 @@ def extrair(lote):
 MODELOS = []
 
 
+def numero(v):
+    """Converte preços como 1999, "1.999,00" ou "R$ 1999" em número."""
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v)
+    if isinstance(v, str):
+        t = re.sub(r"[^0-9,.]", "", v)
+        if "," in t:
+            t = t.replace(".", "").replace(",", ".")
+        try:
+            return float(t)
+        except ValueError:
+            return None
+    return None
+
+
 def chave_de(o):
-    t = unicodedata.normalize("NFD", (o.get("chave") or o.get("produto") or "").lower())
+    t = unicodedata.normalize("NFD", str(o.get("chave") or o.get("produto") or "").lower())
     t = "".join(c for c in t if unicodedata.category(c) != "Mn")
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
 
 
 def registrar(hist, o):
     k = chave_de(o)
-    if not k or not o.get("preco") or not o.get("data"):
+    if not k or not isinstance(o.get("preco"), (int, float)) or not o.get("data"):
         return
     h = hist.setdefault(k, {"pontos": []})
     if o["data"] >= (h.get("ultima") or {}).get("data", ""):
@@ -222,7 +237,10 @@ def main():
     print(len(novas), "mensagens novas")
 
     for o in ofertas:
+        o["preco"] = numero(o.get("preco"))
+        o["preco_antigo"] = numero(o.get("preco_antigo"))
         o["chave"] = chave_de(o)
+    ofertas = [o for o in ofertas if o.get("preco")]
     if not hist:
         for o in ofertas:
             registrar(hist, o)
@@ -235,6 +253,8 @@ def main():
                 if not m:
                     continue
                 lista_vistos.append(m["id"])
+                o["preco"] = numero(o.get("preco"))
+                o["preco_antigo"] = numero(o.get("preco_antigo"))
                 if o.get("oferta") and o.get("preco"):
                     o["canal"] = m["canal"]
                     o["data"] = m["data"]
