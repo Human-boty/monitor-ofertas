@@ -16,8 +16,8 @@ header{flex-wrap:wrap;gap:6px;display:flex;justify-content:space-between;align-i
 h1{font-size:20px;margin:0;font-weight:700}
 button,select,input{font:inherit;color:inherit}
 #cfg{background:none;border:0;font-size:20px}
-nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:2}
-nav button{flex:1;font-size:14px;padding:10px 0;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
+nav{overflow-x:auto;display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:2}
+nav button{flex:none;white-space:nowrap;font-size:14px;padding:10px 14px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
 nav button.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
 input[type=search],select{width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px}
 .row{display:flex;gap:8px;margin:8px 0}
@@ -43,11 +43,19 @@ td ul{margin:0;padding-left:16px}
 .top{display:flex;gap:10px;align-items:flex-start}.top img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:8px;flex:none}.top label{flex:1}
 .ok{color:var(--ok)!important;font-weight:600}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}.g span{font-size:12px;color:var(--mut)}.g b{display:block;font-size:14px;color:var(--fg)}
-#barra[hidden],#mc[hidden]{display:none}
-#mc{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:flex-end}
+#mc[hidden],#mp[hidden]{display:none}
+#mc,#mp{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:flex-end}
 .box{background:var(--bg);width:100%;max-height:88%;overflow:auto;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:16px 16px 0 0}
 .box h2{margin:0 0 8px;font-size:18px}.cr{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .x{background:none;border:0;color:var(--bad);font-size:22px;padding:0 8px}
+.sl{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sl img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px;flex:none}
+.sl .nm{flex:1;min-width:0}.sl .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--ac)}
+.tt{width:100%}.tt th,.tt td{min-width:0;padding:6px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 4px 4px 10px;font-size:13px}.chip button{background:none;border:0;color:var(--bad);font-size:16px}
+.warn{color:var(--hot);font-size:13px;margin:6px 0}.card p{margin:6px 0;font-size:13px}
 .ghost{background:none;border:1px solid var(--line);color:var(--fg)}
 </style>
 </head>
@@ -59,6 +67,7 @@ td ul{margin:0;padding-left:16px}
 <button data-t="alta">Em alta</button>
 <button data-t="comp">Comparar</button>
 <button data-t="graf">Analisar</button>
+<button data-t="pc">Monte seu PC</button>
 </nav>
 
 <main id="buscar">
@@ -80,7 +89,12 @@ td ul{margin:0;padding-left:16px}
 </main>
 
 <main id="graf" hidden><select id="gper"><option value="30">Últimos 30 dias</option><option value="60">60 dias (2 meses)</option><option value="90">90 dias (3 meses)</option><option value="180">180 dias (6 meses)</option></select><div id="gr"></div></main>
-<div id="barra" hidden><button id="btnc"></button><button id="btng">Gráfico</button></div>
+<main id="pc" hidden>
+<div class="row"><select id="pfil"></select><button id="pnew" class="pill">+ Novo</button><button id="pdel" class="pill">Excluir</button></div>
+<select id="pper"><option value="30">Preços dos últimos 30 dias</option><option value="90" selected>Preços dos últimos 90 dias</option><option value="180">Preços dos últimos 180 dias</option></select>
+<div id="pcv"></div>
+</main>
+<div id="mp" hidden><div class="box"><h2 id="mpt"></h2><input id="mpq" type="search" placeholder="Filtrar peças…"><div id="mpl"></div><button id="mprm" class="big ghost">Remover peça</button><button id="mpx" class="big ghost">Fechar</button></div></div>
 <div id="mc" hidden><div class="box"><h2>Canais do Telegram</h2><div id="cl"></div><div class="row"><input id="cin" type="search" placeholder="t.me/nomedocanal ou @nome"><button id="cadd" class="pill">Adicionar</button></div><button id="csave" class="big">Salvar canais</button><button id="cfec" class="big ghost">Fechar</button></div></div>
 
 <script>
@@ -126,15 +140,16 @@ function comp(){
  const row=(t,f)=>`<tr><th>${t}</th>${L.map(o=>`<td>${f(o)}</td>`).join('')}</tr>`;
  const ul=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'—';
  const at=Array.isArray(ia?.atributos)?ia.atributos:[];
- $('#tab').innerHTML=(ia?.resumo?`<p class="card">${esc(ia.resumo)}</p>`:'')+`<div class="sc"><table><tr><th></th>${L.map(o=>`<th>${img(o,'width:48px;height:48px;object-fit:contain;background:#fff;border-radius:6px;display:block;margin-bottom:4px')}${ia?.melhor==o.id?'⭐ ':''}${esc(o.produto)}</th>`).join('')}</tr>`
+ $('#tab').innerHTML=(ia?.resumo?`<p class="card">${esc(ia.resumo)}</p>`:'')+`<div class="sc"><table><tr><th></th>${L.map(o=>`<th>${img(o,'width:48px;height:48px;object-fit:contain;background:#fff;border-radius:6px;display:block;margin-bottom:4px')}${ia?.melhor==o.id?'⭐ ':''}${esc(o.produto)} <button class="x" data-del="${esc(o.id)}">×</button></th>`).join('')}</tr>`
  +row('Preço',o=>`<b>${R(o.preco)}</b>`)+row('Antes',o=>R(o.preco_antigo))+row('Desconto',o=>o.desconto?esc(o.desconto)+'%':'—')+row('Loja',o=>esc(o.loja||'—'))+row('Canal',o=>'@'+esc(o.canal))+row('Da oferta',o=>ul(o.caracteristicas))
  +(ia?at.map(a=>row(esc(a),o=>esc(I(o)?.valores?.[a]??'—'))).join('')+row('Pontos fortes',o=>ul(I(o)?.fortes))+row('Pontos fracos',o=>ul(I(o)?.fracos))+row('Veredito',o=>esc(I(o)?.veredito||'—')):'')
  +row('Oferta',o=>o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir</a>`:'—')+'</table></div>'+(ia?'<p class="m">Fichas completadas pela IA: confirme na loja antes de comprar.</p>':'');
 }
 
+const chips=()=>sel.size?'<div class="chips">'+achar().map(o=>`<span class="chip">${esc(String(o.produto).slice(0,30))}<button data-del="${esc(o.id)}">×</button></span>`).join('')+'</div>':'';
 function graf(){
  const L=achar().filter(o=>H[o.chave]).slice(0,5);
- const vz=t=>{$('#gr').innerHTML=`<p class="m">${t}</p>`};
+ const vz=t=>{$('#gr').innerHTML=chips()+`<p class="m">${t}</p>`};
  if(!L.length)return vz('Marque itens nas outras abas para ver a variação de preço. Itens sem histórico aparecem depois da próxima atualização.');
  const lim=Date.now()-(+$('#gper').value)*864e5,cor=['#0f766e','#c2410c','#2563eb','#a21caf','#ca8a04'];
  const S=L.map((o,i)=>{const d={};H[o.chave].pontos.forEach(p=>{if(new Date(p[0]+'Z')>=lim){const k=p[0].slice(0,10);d[k]=Math.min(d[k]??1e12,p[1])}});return{o,c:cor[i],pts:Object.entries(d).sort().map(([k,v])=>[Date.parse(k),v,k])}}).filter(s=>s.pts.length);
@@ -145,7 +160,7 @@ function graf(){
  const grid=[0,.5,1].map(f=>{const v=lo+f*(hi-lo);return`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-4}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${Math.round(v)}</text>`}).join('');
  const linhas=S.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`+s.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${s.c}"/>`).join('')).join('');
  const stats=S.map(s=>{const v=s.pts.map(p=>p[1]),a=v[v.length-1],mn=Math.min(...v),mx=Math.max(...v),df=v.length>1?(a/v[0]-1)*100:0;return`<div class="card"><b style="color:${s.c}">● ${esc(s.o.produto)}</b><div class="g"><span>Atual<b>${R(a)}</b></span><span>Menor<b>${R(mn)}</b></span><span>Maior<b>${R(mx)}</b></span><span>Variação<b style="color:${df<=0?'var(--ok)':'var(--bad)'}">${df>0?'▲':'▼'} ${Math.abs(df).toFixed(1)}%</b></span></div><small>Menor preço em ${dt(Date.parse(s.pts[v.indexOf(mn)][2]))} · ${v.length} dia(s) com dados</small></div>`}).join('');
- $('#gr').innerHTML=`<div class="card"><svg viewBox="0 0 ${W} ${Hh}" width="100%">${grid}${linhas}<text x="${l}" y="${Hh-6}" font-size="10" fill="var(--mut)">${dt(t0)}</text><text x="${W-r}" y="${Hh-6}" text-anchor="end" font-size="10" fill="var(--mut)">${dt(t1)}</text></svg></div>`+stats;
+ $('#gr').innerHTML=chips()+`<div class="card"><svg viewBox="0 0 ${W} ${Hh}" width="100%">${grid}${linhas}<text x="${l}" y="${Hh-6}" font-size="10" fill="var(--mut)">${dt(t0)}</text><text x="${W-r}" y="${Hh-6}" text-anchor="end" font-size="10" fill="var(--mut)">${dt(t1)}</text></svg></div>`+stats;
 }
 
 async function modelos(k){
@@ -180,8 +195,8 @@ async function analisar(){
  $('#ia').textContent='Analisar com IA';comp();
 }
 
-function ir(t){tab=t;$$('main').forEach(m=>m.hidden=m.id!=t);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='alta')alta();if(t=='comp')comp();if(t=='graf')graf();barra()}
-function barra(){$('#barra').hidden=!sel.size||tab=='comp'||tab=='graf';$('#btnc').textContent='Comparar ('+sel.size+')'}
+function ir(t){tab=t;$$('main').forEach(m=>m.hidden=m.id!=t);$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));if(t=='buscar')buscar();if(t=='alta')alta();if(t=='comp')comp();if(t=='graf')graf();if(t=='pc')pc();barra()}
+function barra(){const n=sel.size?' ('+sel.size+')':'';$$('nav button').forEach(b=>{if(b.dataset.t=='comp')b.textContent='Comparar'+n;if(b.dataset.t=='graf')b.textContent='Analisar'+n})}
 
 document.addEventListener('change',e=>{const i=e.target.dataset?.id;if(i==null)return;e.target.checked?sel.add(i):sel.delete(i);ia=null;barra()});
 $$('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.t));
@@ -189,7 +204,7 @@ $('#q').oninput=buscar;
 $('#q').onchange=()=>{const v=$('#q').value.trim();if(v.length>2&&!buscas.includes(v)){buscas.unshift(v);buscas=buscas.slice(0,10);put('buscas',buscas)}};
 $('#cat').onchange=$('#ord').onchange=buscar;
 $('#per').onchange=alta;
-$('#btnc').onclick=()=>ir('comp');
+
 $('#ia').onclick=analisar;
 $('#limpar').onclick=()=>{sel.clear();ia=null;comp();barra()};
 $('#cfg').onclick=()=>{
@@ -202,7 +217,7 @@ function aplicar(d){
  const c=$('#cat'),v=c.value;
  c.innerHTML='<option value="">Todas as categorias</option>'+[...new Set(D.map(x=>x.categoria))].filter(Boolean).sort().map(x=>`<option>${esc(x)}</option>`).join('');
  c.value=v;
- buscar();if(tab=='alta')alta();if(tab=='comp')comp();
+ buscar();if(tab=='alta')alta();if(tab=='comp')comp();if(tab=='pc')pc();
 }
 
 const [DONO,REPO]=(()=>{const p=location.pathname.split('/')[1];return location.hostname.endsWith('github.io')&&p?[location.hostname.split('.')[0],p]:['Human-boty','monitor-ofertas']})();
@@ -266,10 +281,64 @@ async function salvarCanais(){
  if(!r.ok){st('⚠ Não consegui salvar ('+r.status+'). O token precisa de Contents: leitura e escrita.');return}
  canSha=(await r.json()).content.sha;$('#mc').hidden=true;st('Canais salvos. Toque em ↻ Atualizar para ler os novos.');
 }
-document.addEventListener('click',e=>{const i=e.target.dataset?.rm;if(i!=null){CAN.splice(+i,1);pintarCanais()}});
+const SL=[['cpu','Processador',/processador|cpu/],['mb','Placa-mãe',/placa.?mae|motherboard/],['ram','Memória RAM',/memoria|ram/],['gpu','Placa de vídeo',/video|gpu/],['ssd','Armazenamento',/ssd|hd|armazen|nvme/],['psu','Fonte',/fonte/],['case','Gabinete',/gabinete/],['cool','Cooler',/cooler|water|refriger/],['mon','Monitor',/monitor/],['kb','Teclado',/teclado/],['ms','Mouse',/mouse/]];
+let PC=get('pcs',null);if(!PC||!PC.perfis)PC={atual:'Meu PC',perfis:{'Meu PC':{orc:0,p:{}}}};
+let slotAtual=null;
+const salvarPC=()=>put('pcs',PC);
+const res=p=>{if(!p)return null;const C=D.filter(x=>x.chave==p.k),rc=C.filter(x=>new Date(x.data)>Date.now()-6048e5);return(rc.length?rc:C).sort((a,b)=>a.preco-b.preco)[0]||H[p.k]?.ultima||D.find(x=>x.id==p.id)||null};
+const est=(o,dias)=>{const lim=Date.now()-dias*864e5,v=(H[o.chave]?.pontos||[]).filter(p=>new Date(p[0]+'Z')>=lim).map(p=>p[1]);if(!v.length)v.push(o.preco);return{a:o.preco,mn:Math.min(o.preco,...v),mx:Math.max(o.preco,...v),md:v.reduce((a,b)=>a+b,0)/v.length}};
+const tx=o=>norm([o.produto,...(o.caracteristicas||[])].join(' '));
+const sk=o=>((tx(o).match(/\b(am4|am5|lga ?1700|lga ?1851|lga ?1200|lga ?1151)\b/)||[])[1]||'').replace(' ','');
+const dd=o=>(tx(o).match(/ddr[45]/)||[])[0]||'';
+function pc(){
+ const P=PC.perfis[PC.atual]||(PC.perfis[PC.atual]={orc:0,p:{}}),dias=+$('#pper').value;
+ $('#pfil').innerHTML=Object.keys(PC.perfis).map(n=>`<option${n==PC.atual?' selected':''}>${esc(n)}</option>`).join('');
+ let a=0,mn=0,mx=0,md=0,n=0;const It=[],O={};
+ const rows=SL.map(([id,nome])=>{const o=res(P.p[id]);if(!o)return`<div class="sl" data-slot="${id}"><div class="nm"><span class="lb">${nome}</span><b class="m">+ Escolher</b></div></div>`;
+  const e=est(o,dias);a+=e.a;mn+=e.mn;mx+=e.mx;md+=e.md;n++;O[id]=o;It.push([nome,o,e]);
+  return`<div class="sl" data-slot="${id}">${img(o)}<div class="nm"><span class="lb">${nome}</span><b>${esc(o.produto)}</b><small>${esc(o.loja||'')} · ${R(o.preco)}</small></div><span class="m">✎</span></div>`}).join('');
+ const pct=P.orc?a/P.orc*100:0,W=[];
+ if(O.cpu&&O.mb&&sk(O.cpu)&&sk(O.mb)&&sk(O.cpu)!=sk(O.mb))W.push(`Processador (${sk(O.cpu).toUpperCase()}) e placa-mãe (${sk(O.mb).toUpperCase()}) parecem incompatíveis`);
+ if(O.mb&&O.ram&&dd(O.mb)&&dd(O.ram)&&dd(O.mb)!=dd(O.ram))W.push(`Memória ${dd(O.ram).toUpperCase()} com placa-mãe ${dd(O.mb).toUpperCase()}`);
+ const ver=!n?'':a<=mn*1.03?'Perto do menor preço total registrado':a<md?Math.round((1-a/md)*100)+'% abaixo da média':Math.round((a/md-1)*100)+'% acima da média';
+ $('#pcv').innerHTML=`<div class="card"><b>${esc(PC.atual)}</b> <small class="m">${n}/${SL.length} peças</small><div class="p">${R(a)}</div>${P.orc?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><small>${Math.round(pct)}% do orçamento de ${R(P.orc)}</small>`:'<small class="m">Defina um orçamento para acompanhar a meta</small>'}
+<div class="row"><button class="pill" data-act="orc">Orçamento</button><button class="pill" data-act="ren">Renomear</button><button class="pill" data-act="share">Compartilhar</button></div></div>
+<div class="card">${rows}</div>`+(W.length?`<div class="card">${W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')}<small class="m">Estimado pelo texto das ofertas. Confirme na loja.</small></div>`:'')
+ +(n?`<div class="card"><b>Preços das peças</b><div class="sc"><table class="tt"><tr><th></th><th>Atual</th><th>Mín</th><th>Média</th><th>Máx</th></tr>${It.map(([nm,o,e])=>`<tr><th>${nm}</th><td>${R(e.a)}</td><td>${R(e.mn)}</td><td>${R(e.md)}</td><td>${R(e.mx)}</td></tr>`).join('')}<tr><th>Total</th><td><b>${R(a)}</b></td><td>${R(mn)}</td><td>${R(md)}</td><td>${R(mx)}</td></tr></table></div><small>${ver}</small></div>
+<div class="card"><b>Características</b>${It.map(([nm,o])=>`<p><b>${nm}:</b> ${esc(o.produto)}${(o.caracteristicas||[]).length?' · '+o.caracteristicas.map(esc).join(' · '):''}</p>`).join('')}</div>`:'');
+}
+function abrirPeca(id){slotAtual=id;$('#mpt').textContent=SL.find(s=>s[0]==id)[1];$('#mpq').value='';$('#mp').hidden=false;listaPecas()}
+const poolPC=()=>[...D,...Object.values(H).map(h=>h.ultima).filter(Boolean)];
+function listaPecas(){
+ const s=SL.find(x=>x[0]==slotAtual),q=$('#mpq').value,m={};
+ poolPC().forEach(o=>{if(s[2].test(norm(o.categoria))&&(!q||casa(o,q))){const k=o.chave||o.id;if(!m[k]||o.preco<m[k].preco)m[k]=o}});
+ $('#mpl').innerHTML=Object.values(m).sort((a,b)=>a.preco-b.preco).slice(0,40).map(o=>`<div class="sl" data-pick="${esc(o.id)}">${img(o)}<div class="nm"><b>${esc(o.produto)}</b><small>${esc(o.loja||'')} · ${R(o.preco)}</small></div></div>`).join('')||'<p class="m">Nenhuma peça dessa categoria nas ofertas.</p>';
+}
+function escolher(id){const o=poolPC().find(x=>x.id==id);if(!o)return;PC.perfis[PC.atual].p[slotAtual]={k:o.chave,id:o.id};salvarPC();$('#mp').hidden=true;pc()}
+function acaoPC(a){
+ const P=PC.perfis[PC.atual];
+ if(a=='orc'){const v=prompt('Orçamento alvo em R$ (vazio remove):',P.orc||'');if(v===null)return;P.orc=parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0}
+ if(a=='ren'){const n=(prompt('Novo nome do perfil:',PC.atual)||'').trim();if(!n||PC.perfis[n])return;PC.perfis[n]=P;delete PC.perfis[PC.atual];PC.atual=n}
+ if(a=='share'){let t=0;const L=SL.map(([id,nm])=>{const o=res(P.p[id]);if(!o)return null;t+=o.preco;return`${nm}: ${o.produto} — ${R(o.preco)}${o.link?'\n'+o.link:''}`}).filter(Boolean),tx2=PC.atual+'\n'+L.join('\n')+'\nTotal: '+R(t);
+  if(navigator.share)navigator.share({title:PC.atual,text:tx2}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(tx2).then(()=>st('Lista copiada'));return}
+ salvarPC();pc();
+}
+document.addEventListener('click',e=>{
+ const t=e.target,d=t.dataset||{};
+ if(d.rm!=null){CAN.splice(+d.rm,1);pintarCanais();return}
+ if(d.del!=null){sel.delete(d.del);ia=null;barra();if(tab=='comp')comp();if(tab=='graf')graf();return}
+ const sl=t.closest&&t.closest('[data-slot]');if(sl){abrirPeca(sl.dataset.slot);return}
+ const pk=t.closest&&t.closest('[data-pick]');if(pk){escolher(pk.dataset.pick);return}
+ if(d.act)acaoPC(d.act);
+});
+$('#pfil').onchange=()=>{PC.atual=$('#pfil').value;salvarPC();pc()};
+$('#pnew').onclick=()=>{const n=(prompt('Nome do novo perfil (ex.: PC Gamer):')||'').trim();if(!n||PC.perfis[n])return;PC.perfis[n]={orc:0,p:{}};PC.atual=n;salvarPC();pc()};
+$('#pdel').onclick=()=>{if(!confirm('Excluir o perfil '+PC.atual+'?'))return;delete PC.perfis[PC.atual];if(!Object.keys(PC.perfis).length)PC.perfis['Meu PC']={orc:0,p:{}};PC.atual=Object.keys(PC.perfis)[0];salvarPC();pc()};
+$('#pper').onchange=pc;$('#mpq').oninput=listaPecas;$('#mpx').onclick=()=>$('#mp').hidden=true;
+$('#mprm').onclick=()=>{delete PC.perfis[PC.atual].p[slotAtual];salvarPC();$('#mp').hidden=true;pc()};
 $('#cn').onclick=abrirCanais;$('#cadd').onclick=addCanal;$('#cin').onkeydown=e=>{if(e.key=='Enter')addCanal()};
 $('#cfec').onclick=()=>$('#mc').hidden=true;$('#csave').onclick=salvarCanais;
-$('#btng').onclick=()=>ir('graf');$('#gper').onchange=graf;
+$('#gper').onchange=graf;
 
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.json()).catch(()=>null);
 Promise.all([J('data/ofertas.json'),J('data/historico.json'),J('data/canais_status.json')]).then(([o,hh,s])=>{H=hh||{};ST=s||{};aplicar(o||[])});
