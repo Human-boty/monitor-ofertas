@@ -56,6 +56,19 @@ td ul{margin:0;padding-left:16px}
 .tt{width:100%}.tt th,.tt td{min-width:0;padding:6px;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:4px 4px 4px 10px;font-size:13px}.chip button{background:none;border:0;color:var(--bad);font-size:16px}
 .warn{color:var(--hot);font-size:13px;margin:6px 0}.card p{margin:6px 0;font-size:13px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin:12px 0}
+.ph{display:flex;align-items:baseline;gap:8px}.ph h3{margin:0;font-size:18px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,58px);column-gap:6px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.pr .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.pr.hd{font-size:11px;color:var(--mut);padding:8px 0 4px}.pr.hd span{text-align:right}.pr.hd span:first-child{text-align:left}
+.nm2{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-top:5px}
+.nm2 img{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px;flex:none}
+.nm2 .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+.nm2 small{display:block;color:var(--mut);margin-top:1px}
+.pr.tot{border-bottom:0;border-top:2px solid var(--fg);margin-top:4px}.pr.tot .lb{color:var(--fg);font-weight:700}
+.atual{font-size:13px;margin:4px 0 2px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts button{border:1px solid var(--line);background:none;border-radius:16px;padding:5px 11px;font-size:13px}
+summary{color:var(--ac);font-weight:600;padding:8px 0}
 .ghost{background:none;border:1px solid var(--line);color:var(--fg)}
 </style>
 </head>
@@ -90,8 +103,7 @@ td ul{margin:0;padding-left:16px}
 
 <main id="graf" hidden><select id="gper"><option value="30">Últimos 30 dias</option><option value="60">60 dias (2 meses)</option><option value="90">90 dias (3 meses)</option><option value="180">180 dias (6 meses)</option></select><div id="gr"></div></main>
 <main id="pc" hidden>
-<div class="row"><select id="pfil"></select><button id="pnew" class="pill">+ Novo</button><button id="pdel" class="pill">Excluir</button></div>
-<select id="pper"><option value="30">Preços dos últimos 30 dias</option><option value="90" selected>Preços dos últimos 90 dias</option><option value="180">Preços dos últimos 180 dias</option></select>
+<div class="row"><select id="pper"><option value="30">Preços: 30 dias</option><option value="90" selected>Preços: 90 dias</option><option value="180">Preços: 180 dias</option></select><button id="pnew" class="pill">+ Novo perfil</button></div>
 <div id="pcv"></div>
 </main>
 <div id="mp" hidden><div class="box"><h2 id="mpt"></h2><input id="mpq" type="search" placeholder="Filtrar peças…"><div id="mpl"></div><button id="mprm" class="big ghost">Remover peça</button><button id="mpx" class="big ghost">Fechar</button></div></div>
@@ -281,7 +293,8 @@ async function salvarCanais(){
  if(!r.ok){st('⚠ Não consegui salvar ('+r.status+'). O token precisa de Contents: leitura e escrita.');return}
  canSha=(await r.json()).content.sha;$('#mc').hidden=true;st('Canais salvos. Toque em ↻ Atualizar para ler os novos.');
 }
-const SL=[['cpu','Processador',/processador|cpu/],['mb','Placa-mãe',/placa.?mae|motherboard/],['ram','Memória RAM',/memoria|ram/],['gpu','Placa de vídeo',/video|gpu/],['ssd','Armazenamento',/ssd|hd|armazen|nvme/],['psu','Fonte',/fonte/],['case','Gabinete',/gabinete/],['cool','Cooler',/cooler|water|refriger/],['mon','Monitor',/monitor/],['kb','Teclado',/teclado/],['ms','Mouse',/mouse/]];
+const SL=[['mb','Placa-mãe',/placa.?mae|motherboard/],['cpu','Processador',/processador|cpu/],['ram','Memória RAM',/memoria|ram/],['cool','Cooler',/cooler|water|refriger/],['gpu','Placa de vídeo',/video|gpu/],['psu','Fonte',/fonte/],['case','Gabinete',/gabinete/],['ssd','SSD',/ssd|hd|armazen|nvme/],['mon','Monitor',/monitor/],['kb','Teclado',/teclado/],['ms','Mouse',/mouse/]];
+const N=v=>Math.round(v).toLocaleString('pt-BR');
 let PC=get('pcs',null);if(!PC||!PC.perfis)PC={atual:'Meu PC',perfis:{'Meu PC':{orc:0,p:{}}}};
 let slotAtual=null;
 const salvarPC=()=>put('pcs',PC);
@@ -291,21 +304,29 @@ const tx=o=>norm([o.produto,...(o.caracteristicas||[])].join(' '));
 const sk=o=>((tx(o).match(/\b(am4|am5|lga ?1700|lga ?1851|lga ?1200|lga ?1151)\b/)||[])[1]||'').replace(' ','');
 const dd=o=>(tx(o).match(/ddr[45]/)||[])[0]||'';
 function pc(){
- const P=PC.perfis[PC.atual]||(PC.perfis[PC.atual]={orc:0,p:{}}),dias=+$('#pper').value;
- $('#pfil').innerHTML=Object.keys(PC.perfis).map(n=>`<option${n==PC.atual?' selected':''}>${esc(n)}</option>`).join('');
- let a=0,mn=0,mx=0,md=0,n=0;const It=[],O={};
- const rows=SL.map(([id,nome])=>{const o=res(P.p[id]);if(!o)return`<div class="sl" data-slot="${id}"><div class="nm"><span class="lb">${nome}</span><b class="m">+ Escolher</b></div></div>`;
-  const e=est(o,dias);a+=e.a;mn+=e.mn;mx+=e.mx;md+=e.md;n++;O[id]=o;It.push([nome,o,e]);
-  return`<div class="sl" data-slot="${id}">${img(o)}<div class="nm"><span class="lb">${nome}</span><b>${esc(o.produto)}</b><small>${esc(o.loja||'')} · ${R(o.preco)}</small></div><span class="m">✎</span></div>`}).join('');
+ const dias=+$('#pper').value,nomes=Object.keys(PC.perfis);
+ $('#pcv').innerHTML=nomes.map((n,pi)=>cardPC(n,pi,dias,nomes.length)).join('');
+}
+function cardPC(nome,pi,dias,tot){
+ const P=PC.perfis[nome];let a=0,mn=0,mx=0,md=0,n=0;const It=[],O={};
+ const linha=([id,nm])=>{const o=res(P.p[id]);
+  if(!o)return`<div class="pr" data-slot="${id}" data-pf="${pi}"><span class="lb">${nm}</span><span class="m" style="grid-column:2/-1;text-align:right">+ escolher</span></div>`;
+  const e=est(o,dias);a+=e.a;mn+=e.mn;mx+=e.mx;md+=e.md;n++;O[id]=o;It.push([nm,o]);
+  return`<div class="pr" data-slot="${id}" data-pf="${pi}"><span class="lb">${nm}</span><b class="v">${N(e.mn)}</b><b class="v">${N(e.mx)}</b><b class="v">${N(e.md)}</b><div class="nm2">${img(o)}<div><span class="t">${esc(o.produto)}</span><small>${esc(o.loja||'')} · agora ${R(e.a)}</small></div></div></div>`};
+ const core=SL.slice(0,8).map(linha).join(''),ext=SL.slice(8).map(linha).join('');
  const pct=P.orc?a/P.orc*100:0,W=[];
  if(O.cpu&&O.mb&&sk(O.cpu)&&sk(O.mb)&&sk(O.cpu)!=sk(O.mb))W.push(`Processador (${sk(O.cpu).toUpperCase()}) e placa-mãe (${sk(O.mb).toUpperCase()}) parecem incompatíveis`);
  if(O.mb&&O.ram&&dd(O.mb)&&dd(O.ram)&&dd(O.mb)!=dd(O.ram))W.push(`Memória ${dd(O.ram).toUpperCase()} com placa-mãe ${dd(O.mb).toUpperCase()}`);
- const ver=!n?'':a<=mn*1.03?'Perto do menor preço total registrado':a<md?Math.round((1-a/md)*100)+'% abaixo da média':Math.round((a/md-1)*100)+'% acima da média';
- $('#pcv').innerHTML=`<div class="card"><b>${esc(PC.atual)}</b> <small class="m">${n}/${SL.length} peças</small><div class="p">${R(a)}</div>${P.orc?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><small>${Math.round(pct)}% do orçamento de ${R(P.orc)}</small>`:'<small class="m">Defina um orçamento para acompanhar a meta</small>'}
-<div class="row"><button class="pill" data-act="orc">Orçamento</button><button class="pill" data-act="ren">Renomear</button><button class="pill" data-act="share">Compartilhar</button></div></div>
-<div class="card">${rows}</div>`+(W.length?`<div class="card">${W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')}<small class="m">Estimado pelo texto das ofertas. Confirme na loja.</small></div>`:'')
- +(n?`<div class="card"><b>Preços das peças</b><div class="sc"><table class="tt"><tr><th></th><th>Atual</th><th>Mín</th><th>Média</th><th>Máx</th></tr>${It.map(([nm,o,e])=>`<tr><th>${nm}</th><td>${R(e.a)}</td><td>${R(e.mn)}</td><td>${R(e.md)}</td><td>${R(e.mx)}</td></tr>`).join('')}<tr><th>Total</th><td><b>${R(a)}</b></td><td>${R(mn)}</td><td>${R(md)}</td><td>${R(mx)}</td></tr></table></div><small>${ver}</small></div>
-<div class="card"><b>Características</b>${It.map(([nm,o])=>`<p><b>${nm}:</b> ${esc(o.produto)}${(o.caracteristicas||[]).length?' · '+o.caracteristicas.map(esc).join(' · '):''}</p>`).join('')}</div>`:'');
+ const ver=!n?'':a<=mn*1.03?'perto do menor preço total':a<md?Math.round((1-a/md)*100)+'% abaixo da média':Math.round((a/md-1)*100)+'% acima da média';
+ return`<div class="pc"><div class="ph"><span class="lb">PC</span><h3>${esc(nome)}</h3><small class="m">${n}/8 peças</small></div>
+<div class="pr hd"><span>R$</span><span>MÍN</span><span>MÁX</span><span>MÉD</span></div>${core}
+<details${SL.slice(8).some(([id])=>P.p[id])?' open':''}><summary>Periféricos</summary>${ext}</details>
+<div class="pr tot"><span class="lb">TOTAL</span><b class="v">${N(mn)}</b><b class="v">${N(mx)}</b><b class="v">${N(md)}</b></div>
+<div class="atual">Agora: <b>${R(a)}</b>${ver?' · '+ver:''}</div>
+${P.orc?`<div class="bar"><i style="width:${Math.min(100,pct)}%"></i></div><small>${Math.round(pct)}% do orçamento de ${R(P.orc)}</small>`:''}
+${W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join('')}${W.length?'<small class="m">Estimado pelo texto das ofertas. Confirme na loja.</small>':''}
+${n?`<details${tot==1?' open':''}><summary>Características das peças</summary>${It.map(([nm,o])=>`<p><b>${nm}:</b> ${esc(o.produto)}${(o.caracteristicas||[]).length?' · '+o.caracteristicas.map(esc).join(' · '):''}</p>`).join('')}</details>`:''}
+<div class="acts"><button data-act="orc" data-pf="${pi}">Orçamento</button><button data-act="ren" data-pf="${pi}">Renomear</button><button data-act="share" data-pf="${pi}">Compartilhar</button><button data-act="del" data-pf="${pi}">Excluir</button></div></div>`;
 }
 function abrirPeca(id){slotAtual=id;$('#mpt').textContent=SL.find(s=>s[0]==id)[1];$('#mpq').value='';$('#mp').hidden=false;listaPecas()}
 const poolPC=()=>[...D,...Object.values(H).map(h=>h.ultima).filter(Boolean)];
@@ -319,6 +340,7 @@ function acaoPC(a){
  const P=PC.perfis[PC.atual];
  if(a=='orc'){const v=prompt('Orçamento alvo em R$ (vazio remove):',P.orc||'');if(v===null)return;P.orc=parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0}
  if(a=='ren'){const n=(prompt('Novo nome do perfil:',PC.atual)||'').trim();if(!n||PC.perfis[n])return;PC.perfis[n]=P;delete PC.perfis[PC.atual];PC.atual=n}
+ if(a=='del'){if(!confirm('Excluir o perfil '+PC.atual+'?'))return;delete PC.perfis[PC.atual];if(!Object.keys(PC.perfis).length)PC.perfis['Meu PC']={orc:0,p:{}};PC.atual=Object.keys(PC.perfis)[0]}
  if(a=='share'){let t=0;const L=SL.map(([id,nm])=>{const o=res(P.p[id]);if(!o)return null;t+=o.preco;return`${nm}: ${o.produto} — ${R(o.preco)}${o.link?'\n'+o.link:''}`}).filter(Boolean),tx2=PC.atual+'\n'+L.join('\n')+'\nTotal: '+R(t);
   if(navigator.share)navigator.share({title:PC.atual,text:tx2}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(tx2).then(()=>st('Lista copiada'));return}
  salvarPC();pc();
@@ -327,13 +349,11 @@ document.addEventListener('click',e=>{
  const t=e.target,d=t.dataset||{};
  if(d.rm!=null){CAN.splice(+d.rm,1);pintarCanais();return}
  if(d.del!=null){sel.delete(d.del);ia=null;barra();if(tab=='comp')comp();if(tab=='graf')graf();return}
- const sl=t.closest&&t.closest('[data-slot]');if(sl){abrirPeca(sl.dataset.slot);return}
+ const sl=t.closest&&t.closest('[data-slot]');if(sl){PC.atual=Object.keys(PC.perfis)[+sl.dataset.pf]||PC.atual;abrirPeca(sl.dataset.slot);return}
  const pk=t.closest&&t.closest('[data-pick]');if(pk){escolher(pk.dataset.pick);return}
- if(d.act)acaoPC(d.act);
+ if(d.act){PC.atual=Object.keys(PC.perfis)[+d.pf]||PC.atual;acaoPC(d.act)}
 });
-$('#pfil').onchange=()=>{PC.atual=$('#pfil').value;salvarPC();pc()};
 $('#pnew').onclick=()=>{const n=(prompt('Nome do novo perfil (ex.: PC Gamer):')||'').trim();if(!n||PC.perfis[n])return;PC.perfis[n]={orc:0,p:{}};PC.atual=n;salvarPC();pc()};
-$('#pdel').onclick=()=>{if(!confirm('Excluir o perfil '+PC.atual+'?'))return;delete PC.perfis[PC.atual];if(!Object.keys(PC.perfis).length)PC.perfis['Meu PC']={orc:0,p:{}};PC.atual=Object.keys(PC.perfis)[0];salvarPC();pc()};
 $('#pper').onchange=pc;$('#mpq').oninput=listaPecas;$('#mpx').onclick=()=>$('#mp').hidden=true;
 $('#mprm').onclick=()=>{delete PC.perfis[PC.atual].p[slotAtual];salvarPC();$('#mp').hidden=true;pc()};
 $('#cn').onclick=abrirCanais;$('#cadd').onclick=addCanal;$('#cin').onkeydown=e=>{if(e.key=='Enter')addCanal()};
