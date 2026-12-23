@@ -66,16 +66,27 @@ def imagem(bloco):
 
 
 def classificar_links(b):
-    """Separa o link do produto do link de cupom, pelo texto da mesma linha."""
+    """Separa o link do produto dos links de cupom e de divulgação, pelo texto ao redor."""
     itens = []
     for m in re.finditer(r'<a [^>]*?href="([^"]+)"', b):
         url = html.unescape(m.group(1))
         if not url.startswith("http") or "t.me" in url:
             continue
-        antes = re.sub(r"<[^>]+>", " ", b[:m.start()]).split("\n")[-1]
-        itens.append((url, bool(re.search(r"cupom|cupon|resgat|coupon", antes, re.I))))
-    prod = next((u for u, c in itens if not c), itens[0][0] if itens else None)
-    cup = next((u for u, c in itens if c and u != prod), None)
+        linhas = re.sub(r"<[^>]+>", " ", b[:m.start()]).split("\n")
+        ctx = linhas[-1]
+        if not ctx.strip():  # link sozinho na linha: o rótulo está na linha de cima
+            ctx = next((x for x in reversed(linhas[:-1]) if x.strip()), "")
+        if re.search(r"grupos?\b|canal|siga|participe|whatsapp|telegram|instagram|youtube|mais ofertas", ctx, re.I):
+            tipo = "d"
+        elif re.search(r"cupom|cupon|resgat|coupon", ctx, re.I):
+            tipo = "c"
+        else:
+            tipo = "p"
+        itens.append((url, tipo))
+    prod = (next((u for u, t in itens if t == "p"), None)
+            or next((u for u, t in itens if t != "d"), None)
+            or (itens[0][0] if itens else None))
+    cup = next((u for u, t in itens if t == "c" and u != prod), None)
     return prod, cup
 
 
