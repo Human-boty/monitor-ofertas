@@ -65,6 +65,20 @@ def imagem(bloco):
     return html.unescape(m.group(1)) if m else None
 
 
+def classificar_links(b):
+    """Separa o link do produto do link de cupom, pelo texto da mesma linha."""
+    itens = []
+    for m in re.finditer(r'<a [^>]*?href="([^"]+)"', b):
+        url = html.unescape(m.group(1))
+        if not url.startswith("http") or "t.me" in url:
+            continue
+        antes = re.sub(r"<[^>]+>", " ", b[:m.start()]).split("\n")[-1]
+        itens.append((url, bool(re.search(r"cupom|cupon|resgat|coupon", antes, re.I))))
+    prod = next((u for u, c in itens if not c), itens[0][0] if itens else None)
+    cup = next((u for u, c in itens if c and u != prod), None)
+    return prod, cup
+
+
 def baixar(canal):
     req = urllib.request.Request(
         f"https://t.me/s/{canal}", headers={"User-Agent": "Mozilla/5.0"}
@@ -84,7 +98,10 @@ def baixar(canal):
         limpo = re.sub(r"<br\s*/?>", "\n", bruto)
         texto = html.unescape(re.sub(r"<[^>]+>", " ", limpo)).strip()
         t = re.search(r'datetime="([^"]+)"', bloco)
+        prod, cup = classificar_links(limpo)
         msgs.append({
+            "link": prod,
+            "cupom_link": cup,
             "id": pid,
             "canal": canal,
             "data": t.group(1) if t else "",
@@ -224,12 +241,14 @@ def main():
     lista_vistos = ler(ARQ_VISTOS, [])
     vistos = set(lista_vistos)
 
-    novas, status = [], {}
+    novas, status, corrigir = [], {}, {}
     for canal in carregar_canais():
         try:
             msgs = baixar(canal)
             print(canal, "->", len(msgs), "mensagens lidas")
             status[canal] = {"lidas": len(msgs), "em": agora.isoformat()[:16]}
+            for m in msgs:
+                corrigir[m["id"]] = (m.get("link"), m.get("cupom_link"))
             novas += [m for m in msgs if m["id"] not in vistos]
         except Exception as e:
             print("Erro no canal", canal, e)
@@ -241,6 +260,11 @@ def main():
         o["preco_antigo"] = numero(o.get("preco_antigo"))
         o["chave"] = chave_de(o)
     ofertas = [o for o in ofertas if o.get("preco")]
+    # conserta o link das ofertas antigas que ainda aparecem nas páginas dos canais
+    for o in ofertas + [h.get("ultima") or {} for h in hist.values()]:
+        c = corrigir.get(o.get("id"))
+        if c and c[0]:
+            o["link"], o["cupom_link"] = c
     if not hist:
         for o in ofertas:
             registrar(hist, o)
@@ -258,7 +282,8 @@ def main():
                 if o.get("oferta") and o.get("preco"):
                     o["canal"] = m["canal"]
                     o["data"] = m["data"]
-                    o["link"] = m["links"][0] if m["links"] else None
+                    o["link"] = m.get("link") or (m["links"][0] if m["links"] else None)
+                    o["cupom_link"] = m.get("cupom_link")
                     o["imagem"] = m.get("imagem")
                     o["chave"] = chave_de(o)
                     ofertas.append(o)

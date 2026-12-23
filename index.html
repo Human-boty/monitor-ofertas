@@ -6,7 +6,9 @@
 <title>Monitor de Ofertas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#0e1512">
+<meta name="theme-color" content="#0c1117">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f1f4f2;--fg:#14201b;--mut:#5d6b65;--card:#fff;--line:#d9e0dc;--ac:#0f766e;--hot:#b4411c;--ok:#157a3b;--bad:#b42318;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1512;--fg:#e8efeb;--mut:#93a39b;--card:#17211d;--line:#263330;--ac:#4cc2b4;--hot:#ff8a5c;--ok:#4ade80;--bad:#ff7b72}}
@@ -70,6 +72,46 @@ td ul{margin:0;padding-left:16px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.acts button{border:1px solid var(--line);background:none;border-radius:16px;padding:5px 11px;font-size:13px}
 summary{color:var(--ac);font-weight:600;padding:8px 0}
 .ghost{background:none;border:1px solid var(--line);color:var(--fg)}
+
+/* ===== Tema A: grafite e ciano ===== */
+:root{--bg:#0c1117;--fg:#e8eef5;--mut:#93a4b8;--card:#151c25;--line:#243040;--ac:#22d3ee;--ac2:#a78bfa;--on:#06121a;--hot:#fb923c;--ok:#4ade80;--bad:#f87171;--gr:linear-gradient(90deg,#22d3ee,#a78bfa);--hd:"Space Grotesk","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 "Inter","Segoe UI",system-ui,sans-serif;padding:0 14px calc(28px + env(safe-area-inset-bottom,0px))}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 0 6px}
+h1{font:700 20px var(--hd);letter-spacing:-.01em;flex:1;min-width:150px;margin:0}
+#cfg{background:none;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;font-size:18px;line-height:1;padding:0}
+.pill{border:1px solid #2f3f55;background:transparent;border-radius:999px;padding:8px 14px;font:600 13px "Inter",sans-serif;color:var(--fg)}
+nav{gap:5px;scrollbar-width:none;padding:8px 0 10px}
+nav button{flex:auto;font:600 12.5px "Inter",sans-serif;padding:10px 9px;border:1px solid var(--line);background:transparent;color:#c3cfdd;border-radius:12px}
+nav button.on{background:var(--gr);color:var(--on);border-color:transparent}
+input[type=search],select{padding:12px 13px;border:1px solid var(--line);background:var(--card);border-radius:12px}
+input[type=search]:focus,select:focus{outline:2px solid var(--ac);border-color:transparent}
+.ct{margin:6px 2px;font-size:13px}
+.card{border-radius:16px;padding:14px;margin:10px 0}
+.cl{display:flex;gap:12px;align-items:flex-start}
+.th{width:78px;height:78px;flex:none;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:contain}
+.th.nf{background:#1c2733}
+.in{flex:1;min-width:0}
+.tt{font:600 15px/1.3 var(--hd);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 6px}
+.p{font:700 24px var(--hd);color:var(--ac);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0}
+.p s{font:400 13px "Inter",sans-serif;color:var(--mut);margin:0}
+.p .d{font:700 12px "Inter",sans-serif;color:var(--on);background:var(--hot);border-radius:6px;padding:2px 6px;margin:0}
+.mt{font-size:12.5px;color:var(--mut);margin-top:4px}
+.chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.card .cp{display:inline-block;margin:0;font-size:12px;font-weight:400;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mut);text-decoration:none}
+.card .cp.ok{color:var(--ok);border-color:#1f5f3a;font-weight:600}
+.ac{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.card .bt{display:inline-block;margin:0;padding:10px 14px;border-radius:12px;font:600 13px "Inter",sans-serif;text-decoration:none;border:1px solid #2f3f55;color:var(--fg)}
+.card .bt.pri{background:var(--gr);color:var(--on);border-color:transparent}
+.card .sel{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.card .sel input{width:18px;height:18px;margin:0}
+th,td{background:var(--card);font-size:14px}
+th:first-child{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.sc{border:1px solid var(--line);border-radius:12px}
+.big{border-radius:14px;background:var(--gr);color:var(--on);font:700 15px var(--hd)}
+.ghost{background:none;border:1px solid #2f3f55;color:var(--fg)}
+.bar i{background:var(--gr)}
+.pc{border-radius:16px}.ph h3{font-family:var(--hd)}
 </style>
 </head>
 <body>
@@ -123,24 +165,27 @@ const casa=(o,q)=>norm(q).split(/\s+/).filter(Boolean).every(w=>txt(o).includes(
 const achar=()=>[...sel].map(id=>D.find(x=>x.id==id)||Object.values(H).map(h=>h.ultima).find(x=>x&&x.id==id)).filter(Boolean);
 
 const img=(o,s)=>o.imagem?`<img src="${esc(o.imagem)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()"${s?` style="${s}"`:''}>`:'';
-const sc=o=>{const h=H[o.chave];if(!h||h.pontos.length<3)return'';const mn=Math.min(...h.pontos.map(p=>p[1])),d=(o.preco/mn-1)*100;return d<=1?'<small class="ok">Menor preço registrado</small>':`<small>${Math.round(d)}% acima do menor preço visto</small>`};
-const card=(o,extra='')=>`<div class="card"><div class="top">${img(o)}<label><input type="checkbox" data-id="${esc(o.id)}" ${sel.has(o.id)?'checked':''}><span>${esc(o.produto)}</span></label></div>
-<div class="p">${R(o.preco)}${o.preco_antigo?`<s>${R(o.preco_antigo)}</s>`:''}${o.desconto?`<span class="d">-${esc(o.desconto)}%</span>`:''}</div>
-<small>${esc(o.loja||'Loja não informada')} · @${esc(o.canal)} · há ${quando(o.data)}</small>${sc(o)}${extra}
-${o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Ver oferta</a>`:''}</div>`;
+const NF='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#93a4b8" stroke-width="1.6" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>';
+const thumb=o=>o.imagem?`<div class="th"><img src="${esc(o.imagem)}" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.parentNode.className='th nf';this.remove()"></div>`:`<div class="th nf">${NF}</div>`;
+const sc=o=>{const h=H[o.chave];if(!h||h.pontos.length<3)return'';const mn=Math.min(...h.pontos.map(p=>p[1])),d=(o.preco/mn-1)*100;return d<=1?'<span class="cp ok">Menor preço registrado</span>':`<span class="cp">${Math.round(d)}% acima do menor preço visto</span>`};
+const card=(o,extra='')=>{
+ const ch=sc(o)+extra+(o.cupom_link?`<a class="cp" href="${esc(o.cupom_link)}" target="_blank" rel="noopener">Cupom da loja</a>`:'');
+ return`<div class="card"><div class="cl">${thumb(o)}<div class="in"><div class="tt">${esc(o.produto)}</div><div class="p">${R(o.preco)}${o.preco_antigo?`<s>${R(o.preco_antigo)}</s>`:''}${o.desconto?`<span class="d">-${esc(o.desconto)}%</span>`:''}</div><div class="mt">${esc(o.loja||'Loja não informada')} · @${esc(o.canal)} · há ${quando(o.data)}</div></div></div>
+${ch?`<div class="chs">${ch}</div>`:''}
+<div class="ac">${o.link?`<a class="bt pri" href="${esc(o.link)}" target="_blank" rel="noopener">Ver oferta</a>`:''}<a class="bt" href="https://t.me/${esc(o.id)}" target="_blank" rel="noopener">No canal</a><label class="sel"><input type="checkbox" data-id="${esc(o.id)}" ${sel.has(o.id)?'checked':''}>Comparar</label></div></div>`};
 
 function buscar(){
  const q=$('#q').value,c=$('#cat').value,o=$('#ord').value;
  const L=D.filter(x=>(!q||casa(x,q))&&(!c||x.categoria==c));
  L.sort(o=='p'?(a,b)=>a.preco-b.preco:o=='d'?(a,b)=>(b.desconto||0)-(a.desconto||0):(a,b)=>new Date(b.data)-new Date(a.data));
- $('#lista').innerHTML=L.slice(0,60).map(x=>card(x)).join('')||'<p class="m">Nenhuma oferta encontrada. Tente outra palavra.</p>';
+ $('#lista').innerHTML=(L.length?`<p class="m ct">${L.length} oferta(s)${L.length>60?' · mostrando as 60 primeiras':''}</p>`:'')+L.slice(0,60).map(x=>card(x)).join('')||'<p class="m">Nenhuma oferta encontrada. Tente outra palavra.</p>';
 }
 
 function alta(){
  const lim=Date.now()-(+$('#per').value)*864e5;
  $('#termos').textContent=buscas.length?'Com base nas suas buscas: '+buscas.join(', '):'';
  const L=Object.values(H).map(h=>{const P=h.pontos.filter(p=>new Date(p[0]+'Z')>=lim);return{h,P}}).filter(x=>x.P.length&&h_ok(x.h)).map(({h,P})=>({o:h.ultima,n:P.length,c:new Set(P.map(p=>p[2])).size,lo:Math.min(...P.map(p=>p[1])),hi:Math.max(...P.map(p=>p[1]))})).sort((a,b)=>b.c-a.c||b.n-a.n);
- $('#listaAlta').innerHTML=L.slice(0,40).map(g=>card(g.o,`<small>${g.n} posts em ${g.c} canal(is) · de ${R(g.lo)} a ${R(g.hi)}</small>`)).join('')||`<p class="m">${buscas.length?'Nada em promoção nesse período.':'Faça buscas na aba Buscar para ver o que está em alta.'}</p>`;
+ $('#listaAlta').innerHTML=L.slice(0,40).map(g=>card(g.o,`<span class="cp">${g.n} posts em ${g.c} canal(is)</span><span class="cp">${R(g.lo)} a ${R(g.hi)}</span>`)).join('')||`<p class="m">${buscas.length?'Nada em promoção nesse período.':'Faça buscas na aba Buscar para ver o que está em alta.'}</p>`;
 }
 const h_ok=h=>h.ultima&&buscas.some(b=>casa(h.ultima,b));
 
@@ -155,7 +200,7 @@ function comp(){
  $('#tab').innerHTML=(ia?.resumo?`<p class="card">${esc(ia.resumo)}</p>`:'')+`<div class="sc"><table><tr><th></th>${L.map(o=>`<th>${img(o,'width:48px;height:48px;object-fit:contain;background:#fff;border-radius:6px;display:block;margin-bottom:4px')}${ia?.melhor==o.id?'⭐ ':''}${esc(o.produto)} <button class="x" data-del="${esc(o.id)}">×</button></th>`).join('')}</tr>`
  +row('Preço',o=>`<b>${R(o.preco)}</b>`)+row('Antes',o=>R(o.preco_antigo))+row('Desconto',o=>o.desconto?esc(o.desconto)+'%':'—')+row('Loja',o=>esc(o.loja||'—'))+row('Canal',o=>'@'+esc(o.canal))+row('Da oferta',o=>ul(o.caracteristicas))
  +(ia?at.map(a=>row(esc(a),o=>esc(I(o)?.valores?.[a]??'—'))).join('')+row('Pontos fortes',o=>ul(I(o)?.fortes))+row('Pontos fracos',o=>ul(I(o)?.fracos))+row('Veredito',o=>esc(I(o)?.veredito||'—')):'')
- +row('Oferta',o=>o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir</a>`:'—')+'</table></div>'+(ia?'<p class="m">Fichas completadas pela IA: confirme na loja antes de comprar.</p>':'');
+ +row('Oferta',o=>(o.link?`<a href="${esc(o.link)}" target="_blank" rel="noopener">Abrir</a> · `:'')+`<a href="https://t.me/${esc(o.id)}" target="_blank" rel="noopener">Canal</a>`)+'</table></div>'+(ia?'<p class="m">Fichas completadas pela IA: confirme na loja antes de comprar.</p>':'');
 }
 
 const chips=()=>sel.size?'<div class="chips">'+achar().map(o=>`<span class="chip">${esc(String(o.produto).slice(0,30))}<button data-del="${esc(o.id)}">×</button></span>`).join('')+'</div>':'';
@@ -163,7 +208,7 @@ function graf(){
  const L=achar().filter(o=>H[o.chave]).slice(0,5);
  const vz=t=>{$('#gr').innerHTML=chips()+`<p class="m">${t}</p>`};
  if(!L.length)return vz('Marque itens nas outras abas para ver a variação de preço. Itens sem histórico aparecem depois da próxima atualização.');
- const lim=Date.now()-(+$('#gper').value)*864e5,cor=['#0f766e','#c2410c','#2563eb','#a21caf','#ca8a04'];
+ const lim=Date.now()-(+$('#gper').value)*864e5,cor=['#22d3ee','#a78bfa','#fb923c','#4ade80','#f472b6'];
  const S=L.map((o,i)=>{const d={};H[o.chave].pontos.forEach(p=>{if(new Date(p[0]+'Z')>=lim){const k=p[0].slice(0,10);d[k]=Math.min(d[k]??1e12,p[1])}});return{o,c:cor[i],pts:Object.entries(d).sort().map(([k,v])=>[Date.parse(k),v,k])}}).filter(s=>s.pts.length);
  if(!S.length)return vz('Sem dados nesse período.');
  const all=S.flatMap(s=>s.pts),t0=Math.min(...all.map(p=>p[0])),t1=Math.max(...all.map(p=>p[0]),t0+864e5),v0=Math.min(...all.map(p=>p[1])),v1=Math.max(...all.map(p=>p[1])),m=(v1-v0||v1*.1)*.1,lo=v0-m,hi=v1+m;
@@ -361,7 +406,7 @@ $('#cfec').onclick=()=>$('#mc').hidden=true;$('#csave').onclick=salvarCanais;
 $('#gper').onchange=graf;
 
 const J=u=>fetch(u+'?'+Date.now()).then(r=>r.json()).catch(()=>null);
-Promise.all([J('data/ofertas.json'),J('data/historico.json'),J('data/canais_status.json')]).then(([o,hh,s])=>{H=hh||{};ST=s||{};aplicar(o||[])});
+Promise.all([J('data/ofertas.json'),J('data/historico.json'),J('data/canais_status.json')]).then(([o,hh,s])=>{H=hh||{};ST=s||{};aplicar(o||[]);const t=Math.max(0,...Object.values(ST).map(x=>Date.parse((x.em||'')+':00Z')||0));if(t)st('Última coleta há '+quando(new Date(t)))});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
