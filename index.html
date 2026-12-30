@@ -348,7 +348,7 @@ async function abrirCanais(){
  pintarCanais();
 }
 function addCanal(){
- const v=$('#cin').value.trim().replace(/^https?:\/\/(t|telegram)\.me\/(s\/)?/i,'').replace(/^@/,'').split(/[/?]/)[0];
+ const v=$('#cin').value.trim().replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\/(s\/)?/i,'').replace(/^@/,'').split(/[/?]/)[0];
  if(!/^[A-Za-z0-9_]{4,}$/.test(v)){st('⚠ Nome de canal inválido');return}
  if(!CAN.some(c=>c.toLowerCase()==v.toLowerCase()))CAN.push(v);
  $('#cin').value='';pintarCanais();
